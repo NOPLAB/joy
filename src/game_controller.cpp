@@ -105,11 +105,6 @@ GameController::GameController(const rclcpp::NodeOptions & options)
 
   future_ = exit_signal_.get_future();
 
-  // In theory we could do this with just a timer, which would simplify the code
-  // a bit.  But then we couldn't react to "immediate" events, so we stick with
-  // the thread.
-  event_thread_ = std::thread(&GameController::eventThread, this);
-
   joy_msg_.buttons.resize(SDL_CONTROLLER_BUTTON_MAX);
 
   joy_msg_.axes.resize(SDL_CONTROLLER_AXIS_MAX);
@@ -117,6 +112,9 @@ GameController::GameController(const rclcpp::NodeOptions & options)
   if (SDL_Init(SDL_INIT_GAMECONTROLLER) < 0) {
     throw std::runtime_error("SDL could not be initialized: " + std::string(SDL_GetError()));
   }
+
+  // The worker must not read SDL events or access joy_msg_ before initialization.
+  event_thread_ = std::thread(&GameController::eventThread, this);
 }
 
 GameController::~GameController()
